@@ -6,8 +6,8 @@ Introduction
 ============
 
 This page describes the Intrepid protocol specification. For source, see 
-[IMessageEncoder](https://bitbucket.org/robeden/intrepid/src/98c12a2c6978dabeeda711e64c3087dd8814323c/src/main/java/com/starlight/intrepid/spi/mina/IMessageEncoder.java?at=master&fileviewer=file-view-default) 
-and [IMessageDecoder](https://bitbucket.org/robeden/intrepid/src/98c12a2c6978dabeeda711e64c3087dd8814323c/src/main/java/com/starlight/intrepid/spi/mina/IMessageDecoder.java?at=master&fileviewer=file-view-default).
+[MessageEncoder](https://github.com/robeden/intrepid/blob/master/core/src/main/java/com/starlight/intrepid/driver/MessageEncoder.java) 
+and [MessageDecoder](https://github.com/robeden/intrepid/blob/master/core/src/main/java/com/starlight/intrepid/driver/MessageDecoder.java).
 
 Intrepid uses big endian byte ordering.
 
@@ -15,8 +15,8 @@ The basic message format is as follows:
 
       --------------
      |              |
-     |    Length    | - 2 or 4 bytes
-     | (type + msg) |
+     |    Length    | - 4 bytes
+     | (type + msg) |   (See legacy info for versions < 4)
      |              |
      |--------------|
      | Message Type | - 1 byte
@@ -28,25 +28,22 @@ The basic message format is as follows:
      |              |
       --------------
 
-Length
-------
-The length field occupies either 2 or 4 bytes depending on the size required. If the 
-payload (type + message) is less than or equal to 0x7fff, the length field will be two 
-bytes. When four bytes are used, the high order bit is set.
+Length (version 4+)
+-------------------
+The length field is a 4-byte integer.
 
-For example, a message with a payload length of 15 would be encoded as `00 0F`. A message 
-with a payload length of 32855 would be encoded as `80 00 80 57`.
 
-Serialized Objects
-------------------
-Many values in the Intrepid protocol use serialized Java object. For more information 
-regarding that protocol, see the [Object Serialization Stream Protocol](https://docs.oracle.com/javase/7/docs/platform/serialization/spec/protocol.html).
+Object Codec
+------------
+Object encoding (a.k.a. serialization) can be achieved via a number of mechanisms. 
+The default encoder uses the [Java Object Serialization Stream Protocol](https://docs.oracle.com/javase/8/docs/platform/serialization/spec/protocol.html),
+but custom encoders may also be used.
 
 
 Protocol and Message Versioning
 -------------------------------
 During session initialization the protocol version is negotiated. In protocol versions
-prior to 3, the protocol version was only used for determining whether or not major 
+prior to 3, the protocol version was only used for determining whether major 
 features (such as "session reconnect tokens" or "invocation acknowledgement") are enabled.
 The exact message format was still largely controlled by a version field at the front of
 every message.
@@ -63,5 +60,19 @@ session handshake fails and the connection is broken.
 Protocol Version-Specific Message Formats
 =========================================
 
-  * [[Version 2|Version2]]
+  * [[Version 4|Version4]] (introduced in 2.0.0)
   * [[Version 3|Version3]] (introduced in 1.7.0)
+  * [[Version 2|Version2]]
+
+
+Legacy Info
+===========
+
+Length (version < 4)
+---------------------
+The length field occupies either 2 or 4 bytes depending on the size required. If the 
+payload (type + message) is less than or equal to 0x7fff, the length field will be two 
+bytes. When four bytes are used, the high order bit is set.
+
+For example, a message with a payload length of 15 would be encoded as `00 0F`. A message 
+with a payload length of 32855 would be encoded as `80 00 80 57`.

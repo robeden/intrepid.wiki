@@ -43,9 +43,11 @@ This must always be the first message sent by a client to initiate the session.
      |---------------|
      | Pref Proto Ver| - 1 byte
      |---------------|
-    ~~~             ~~~
      |     VMID      | - Varies
-    ~~~             ~~~
+     |  lsb          |   - 8 bytes
+     |  msb          |   - 8 bytes
+     |  hint len     |   - 4 bytes
+     |  hint string  |   - <hint len> bytes
      |---------------|
      | Has Conn Args | - 1 byte
      |---------------|
@@ -83,7 +85,7 @@ This must always be the first message sent by a client to initiate the session.
     * 1 - reconnect token handling, introduction of SessionTokenChangeIMessage
     * 2 - method invocation acknowledgement, introduction of InvokeAckIMessage
     * 3 - (see #16) channel data flow control
-* VMID - Identifier for the client VM (encoded object)
+* VMID - Identifier for the client VM (encoded UUID plus possible "hint" text)
 * Connection Args - arguments associated with the connection (often user credentials, but 
   can be anything needed by the application (encoded object)
 * Caller Server Port - the port on which the client is listening for connections (allows 
@@ -106,9 +108,11 @@ this message to indicate success to **Session Close** to indicate failure.
      |---------------|
      | Proto Version | - 1 byte
      |---------------|
-    ~~~             ~~~
      |     VMID      | - Varies
-    ~~~             ~~~
+     |  lsb          |   - 8 bytes
+     |  hsb          |   - 8 bytes
+     |  hint len     |   - 4 bytes
+     |  hint string  |   - <hint len> bytes
      |---------------| 
      |Has Server Port| - 1 byte
      |---------------|
@@ -133,7 +137,7 @@ this message to indicate success to **Session Close** to indicate failure.
     * 2 - Added Reconnection Tokens
     * 3 - Request Ack Rate
 * Proto Version - protocol version that will be used for session
-* VMID - Identifier for the client VM (encoded object)
+* VMID - Identifier for the server VM (encoded UUID plus possible "hint" text)
 * Server Port - Main port on which the server is listening for connections
 * Reconnect Token - If provided, the caller should use this token when reconnecting in 
   place of other credentials (encoded object, see **Session Token Change** message)
@@ -213,6 +217,9 @@ Initiates a remote call on an object located on the server.
      |     Args      | - Varies
     ~~~             ~~~
      |---------------|
+     |Persistent Name|
+     |    Length     | - 4 bytes
+     |---------------|
     ~~~             ~~~
      |  (Optional)   |
      |Persistent Name| - Varies (UTF-8)
@@ -230,11 +237,11 @@ Initiates a remote call on an object located on the server.
 * Method ID - identifier for the method being invoked (unique to the object)
 * Flags - indicates data to follow and other settings relative to the invocation
     * 0x01 - whether or not the invocation has arguments
-    * 0x02 - whether or not a persistent name is included for the object (see below)
+    * 0x02 - unused
     * 0x04 - whether or not a user context is provided
     * 0x08 - whether or not server-side performance statistics are requested
 * Args - arguments to the invocation (encoded objects)
-* Persistent Name - if provided, this name can be used to find the requested object for 
+* Persistent Name - if length was non-zero, this name can be used to find the requested object for 
   the case where the object ID is unknown to the server (UTF-8)
 * User Context - application-specific context for the user making the call 
   (encoded object)
@@ -392,12 +399,12 @@ Sent in response to a **Channel Init** message.
      |---------------|
      | Was Rejected  | - 1 byte
      |---------------|
-     |(Opt)Has Reason| - 1 byte
+     | Reject Reason |
+     |    Length     | - 4 bytes
      |---------------|
     ~~~             ~~~
      |  (Optional)   |
-     |    Reject     | - Varies
-     |    Reason     |
+     | Reject Reason | - Varies
     ~~~             ~~~
      |---------------|
      |               |

@@ -1,4 +1,4 @@
 Welcome to the intrepid wiki!
 
 
-[Wire Protocol Specification|Wire-Protocol]
+[[Wire Protocol Specification|Wire-Protocol]]
